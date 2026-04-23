@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>日翊庫存管理系統</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Microsoft JhengHei", "蘋方-繁", Arial, sans-serif;
+      background: #F0F4FF;
+      color: #1e293b;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: linear-gradient(135deg, #1E40AF, #1e3a8a);
+      color: #fff;
+      padding: 1.2rem 2rem;
+      box-shadow: 0 2px 10px rgba(30,64,175,0.3);
+    }
+    header h1 { font-size: 1.6rem; letter-spacing: 1px; }
+    header p  { font-size: 0.85rem; opacity: 0.75; margin-top: 3px; }
+
+    main { max-width: 980px; width: 100%; margin: 2rem auto; padding: 0 1rem; flex: 1; }
+
+    .card {
+      background: #fff;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(30,64,175,0.08);
+      padding: 1.5rem;
+      margin-bottom: 1.5rem;
+      border: 1px solid #dbeafe;
+    }
+    .card h2 {
+      font-size: 1.05rem; margin-bottom: 1rem;
+      color: #1E40AF; border-left: 4px solid #3B82F6; padding-left: 0.6rem;
+    }
+
+    /* 警示 */
+    .alert-card {
+      background: #fff5f5; border: 1.5px solid #fc8181;
+      border-radius: 12px; padding: 1.2rem 1.5rem; margin-bottom: 1.5rem;
+    }
+    .alert-card h2 { font-size: 1.05rem; margin-bottom: 0.8rem; color: #c53030; border-left: 4px solid #e53e3e; padding-left: 0.6rem; }
+    .alert-list { list-style: none; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+    .alert-tag  { background: #fed7d7; color: #9b2c2c; border-radius: 6px; padding: 0.25rem 0.7rem; font-size: 0.82rem; font-weight: 600; }
+
+    /* 表單 */
+    .form-row   { display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: flex-end; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 160px; }
+    .form-group label { font-size: 0.82rem; font-weight: 600; color: #475569; }
+    .form-group input {
+      padding: 0.5rem 0.75rem; border: 1.5px solid #bfdbfe;
+      border-radius: 7px; font-size: 0.95rem; font-family: inherit;
+      transition: border-color 0.2s;
+    }
+    .form-group input:focus { outline: none; border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,0.18); }
+
+    /* 按鈕 */
+    .btn {
+      padding: 0.52rem 1.2rem; border: none; border-radius: 7px;
+      font-size: 0.9rem; font-family: inherit; cursor: pointer;
+      font-weight: 600; transition: filter 0.15s, transform 0.1s; white-space: nowrap;
+    }
+    .btn:hover   { filter: brightness(1.1); }
+    .btn:active  { transform: scale(0.97); }
+    .btn-primary   { background: #1E40AF; color: #fff; }
+    .btn-danger    { background: #dc2626; color: #fff; padding: 0.28rem 0.65rem; font-size: 0.8rem; }
+    .btn-edit      { background: #d97706; color: #fff; padding: 0.28rem 0.65rem; font-size: 0.8rem; }
+    .btn-in        { background: #15803d; color: #fff; padding: 0.28rem 0.65rem; font-size: 0.8rem; }
+    .btn-out       { background: #92400e; color: #fff; padding: 0.28rem 0.65rem; font-size: 0.8rem; }
+    .btn-csv       { background: #3B82F6; color: #fff; }
+    .btn-secondary { background: #e2e8f0; color: #475569; }
+    .btn-secondary:hover { filter: brightness(0.95); }
+
+    /* Toolbar */
+    .toolbar { display: flex; gap: 0.75rem; align-items: center; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .toolbar input {
+      flex: 1; min-width: 180px; padding: 0.5rem 0.75rem;
+      border: 1.5px solid #bfdbfe; border-radius: 7px; font-size: 0.95rem; font-family: inherit;
+    }
+    .toolbar input:focus { outline: none; border-color: #3B82F6; box-shadow: 0 0 0 3px rgba(59,130,246,0.18); }
+    .result-count { font-size: 0.82rem; color: #64748b; white-space: nowrap; }
+
+    /* 表格 */
+    .table-wrapper { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+
+    thead tr { background: #1E40AF; color: #fff; }
+    thead th {
+      padding: 0.65rem 0.75rem; text-align: left; font-weight: 600;
+      white-space: nowrap; user-select: none;
+    }
+    thead th.sortable { cursor: pointer; }
+    thead th.sortable:hover { background: #2563eb; }
+    thead th .sort-icon { display: inline-block; margin-left: 5px; opacity: 0.5; font-style: normal; font-size: 0.75rem; }
+    thead th.sort-asc  .sort-icon,
+    thead th.sort-desc .sort-icon { opacity: 1; }
+
+    tbody tr:nth-child(odd)  { background: #fff; }
+    tbody tr:nth-child(even) { background: #eff6ff; }
+    tbody tr:hover { background: #dbeafe; }
+    tbody td { padding: 0.55rem 0.75rem; border-bottom: 1px solid #dbeafe; }
+
+    tbody tr.low-stock           { background: #fff5f5 !important; }
+    tbody tr.low-stock:hover     { background: #fed7d7 !important; }
+    tbody tr.low-stock td        { border-bottom-color: #fca5a5; }
+
+    .badge { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-size: 0.76rem; font-weight: 700; white-space: nowrap; }
+    .badge-ok      { background: #dcfce7; color: #166534; }
+    .badge-warning { background: #fef9c3; color: #854d0e; }
+    .badge-danger  { background: #fee2e2; color: #991b1b; }
+
+    .actions { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+    .empty-msg { text-align: center; padding: 2rem; color: #94a3b8; font-size: 0.95rem; }
+
+    /* Toast */
+    .toast {
+      position: fixed; bottom: 1.5rem; right: 1.5rem;
+      background: #166534; color: #fff; padding: 0.65rem 1.2rem;
+      border-radius: 8px; font-size: 0.9rem; box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+      opacity: 0; transform: translateY(10px);
+      transition: opacity 0.3s, transform 0.3s; pointer-events: none; z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Modal */
+    .overlay {
+      display: none; position: fixed; inset: 0;
+      background: rgba(15,23,42,0.5); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .overlay.open { display: flex; }
+    .modal {
+      background: #fff; border-radius: 12px; padding: 1.6rem;
+      width: min(420px, 90vw); box-shadow: 0 8px 32px rgba(30,64,175,0.18);
+      border: 1px solid #dbeafe;
+    }
+    .modal h2 { font-size: 1.05rem; margin-bottom: 1rem; color: #1E40AF; border-left: 4px solid #3B82F6; padding-left: 0.6rem; }
+    .modal .form-group { margin-bottom: 0.8rem; }
+    .modal-btns { display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1rem; }
+
+    /* 自動補貨建議 */
+    .suggest-card {
+      background: #fff;
+      border: 1.5px solid #3B82F6;
+      border-radius: 12px;
+      padding: 1.2rem 1.5rem;
+      margin-bottom: 1.5rem;
+      box-shadow: 0 2px 12px rgba(59,130,246,0.08);
+    }
+    .suggest-card h2 { font-size: 1.05rem; margin-bottom: 0.9rem; color: #1E40AF; border-left: 4px solid #3B82F6; padding-left: 0.6rem; }
+    .suggest-table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+    .suggest-table th { background: #1E40AF; color: #fff; padding: 0.55rem 0.8rem; text-align: left; font-weight: 600; }
+    .suggest-table td { padding: 0.5rem 0.8rem; border-bottom: 1px solid #dbeafe; }
+    .suggest-table tr:nth-child(odd)  td { background: #fff; }
+    .suggest-table tr:nth-child(even) td { background: #eff6ff; }
+    .suggest-qty { font-weight: 700; color: #1E40AF; }
+    .suggest-empty { text-align: center; padding: 1.2rem; color: #94a3b8; font-size: 0.9rem; }
+
+    /* Footer */
+    footer {
+      text-align: center; padding: 1.2rem;
+      font-size: 0.78rem; color: #94a3b8;
+      border-top: 1px solid #dbeafe;
+      background: #fff;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>📦 日翊庫存管理系統</h1>
+  <p>新增商品、追蹤庫存、掌握補貨時機</p>
+</header>
+
+<main>
+
+  <!-- 庫存不足警示 -->
+  <div class="alert-card" id="alert-card" style="display:none">
+    <h2>⚠️ 庫存不足警示</h2>
+    <ul class="alert-list" id="alert-list"></ul>
+  </div>
+
+  <!-- 新增商品 -->
+  <div class="card">
+    <h2>新增商品</h2>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="inp-name">商品名稱</label>
+        <input type="text" id="inp-name" placeholder="例：原子筆（藍）">
+      </div>
+      <div class="form-group" style="max-width:140px">
+        <label for="inp-qty">目前數量</label>
+        <input type="number" id="inp-qty" placeholder="0" min="0">
+      </div>
+      <div class="form-group" style="max-width:140px">
+        <label for="inp-min">最低庫存量</label>
+        <input type="number" id="inp-min" placeholder="0" min="0">
+      </div>
+      <button class="btn btn-primary" id="btn-add" style="margin-bottom:1px">＋ 新增</button>
+    </div>
+  </div>
+
+  <!-- 庫存列表 -->
+  <div class="card">
+    <h2>庫存列表</h2>
+    <div class="toolbar">
+      <input type="text" id="search-input" placeholder="🔍 搜尋商品名稱…">
+      <span class="result-count" id="result-count"></span>
+      <button class="btn btn-csv" id="btn-csv">⬇ 匯出 CSV</button>
+    </div>
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th class="sortable" data-col="name">商品名稱 <i class="sort-icon">⇅</i></th>
+            <th class="sortable" data-col="qty">目前數量 <i class="sort-icon">⇅</i></th>
+            <th class="sortable" data-col="min">最低庫存量 <i class="sort-icon">⇅</i></th>
+            <th class="sortable" data-col="status">庫存狀態 <i class="sort-icon">⇅</i></th>
+            <th>操作</th>
+          </tr>
+        </thead>
+        <tbody id="table-body"></tbody>
+      </table>
+    </div>
+  </div>
+</main>
+
+<!-- 編輯 Modal -->
+<div class="overlay" id="edit-overlay">
+  <div class="modal">
+    <h2>編輯商品</h2>
+    <input type="hidden" id="edit-id">
+    <div class="form-group"><label for="edit-name">商品名稱</label><input type="text" id="edit-name"></div>
+    <div class="form-group"><label for="edit-qty">目前數量</label><input type="number" id="edit-qty" min="0"></div>
+    <div class="form-group"><label for="edit-min">最低庫存量</label><input type="number" id="edit-min" min="0"></div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" id="btn-cancel-edit">取消</button>
+      <button class="btn btn-primary"   id="btn-save-edit">儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 進貨／出貨 Modal -->
+<div class="overlay" id="stock-overlay">
+  <div class="modal">
+    <h2 id="stock-modal-title">進貨</h2>
+    <input type="hidden" id="stock-id">
+    <input type="hidden" id="stock-direction">
+    <div class="form-group">
+      <label>商品名稱</label>
+      <input type="text" id="stock-item-name" disabled style="background:#f8fafc;color:#64748b;">
+    </div>
+    <div class="form-group">
+      <label for="stock-qty">數量</label>
+      <input type="number" id="stock-qty" min="1" placeholder="請輸入數量">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" id="btn-cancel-stock">取消</button>
+      <button class="btn btn-primary"   id="btn-confirm-stock">確認</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- 自動補貨建議 -->
+<div style="max-width:980px;width:100%;margin:0 auto 1.5rem;padding:0 1rem">
+  <div class="suggest-card" id="suggest-card">
+    <h2>🛒 自動補貨建議</h2>
+    <div id="suggest-body"></div>
+  </div>
+</div>
+
+<footer>Powered by Claude Code &mdash; 日翊 AI 內訓 2026/4/23</footer>
+
+<script>
+  const STORAGE_KEY = 'inventory_items';
+  let _items = [];
+  try { _items = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) { _items = []; }
+
+  function load() { return _items; }
+  function save(items) {
+    _items = items;
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); } catch(e) {}
+  }
+
+  // ── 排序狀態 ──────────────────────────────────
+  let _sortCol = null, _sortDir = 1;
+
+  function statusValue(item) {
+    if (item.qty === 0)         return 0;
+    if (item.qty <= item.min)   return 1;
+    return 2;
+  }
+
+  function sortedItems(items) {
+    if (!_sortCol) return items;
+    return [...items].sort((a, b) => {
+      let va, vb;
+      if (_sortCol === 'name')   { va = a.name; vb = b.name; return _sortDir * va.localeCompare(vb, 'zh-Hant'); }
+      if (_sortCol === 'qty')    { va = a.qty;  vb = b.qty; }
+      if (_sortCol === 'min')    { va = a.min;  vb = b.min; }
+      if (_sortCol === 'status') { va = statusValue(a); vb = statusValue(b); }
+      return _sortDir * ((va > vb) - (va < vb));
+    });
+  }
+
+  // ── Toast ────────────────────────────────────
+  function showToast(msg, color) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.background = color || '#166534';
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  // ── CRUD ──────────────────────────────────────
+  function addItem() {
+    const name = document.getElementById('inp-name').value.trim();
+    const qty  = parseInt(document.getElementById('inp-qty').value);
+    const min  = parseInt(document.getElementById('inp-min').value);
+    if (!name)               { showToast('請輸入商品名稱', '#b91c1c'); return; }
+    if (isNaN(qty) || qty < 0) { showToast('請輸入正確的目前數量', '#b91c1c'); return; }
+    if (isNaN(min) || min < 0) { showToast('請輸入正確的最低庫存量', '#b91c1c'); return; }
+    save([...load(), { id: Date.now(), name, qty, min }]);
+    document.getElementById('inp-name').value = '';
+    document.getElementById('inp-qty').value  = '';
+    document.getElementById('inp-min').value  = '';
+    showToast('✅ 商品新增成功！');
+    renderAll();
+  }
+
+  function deleteItem(id) {
+    if (!confirm('確定要刪除此商品嗎？')) return;
+    save(load().filter(i => i.id !== id));
+    showToast('🗑️ 已刪除商品', '#b91c1c');
+    renderAll();
+  }
+
+  function openEdit(id) {
+    const item = load().find(i => i.id === id); if (!item) return;
+    document.getElementById('edit-id').value   = id;
+    document.getElementById('edit-name').value = item.name;
+    document.getElementById('edit-qty').value  = item.qty;
+    document.getElementById('edit-min').value  = item.min;
+    document.getElementById('edit-overlay').classList.add('open');
+  }
+  function closeEdit() { document.getElementById('edit-overlay').classList.remove('open'); }
+  function saveEdit() {
+    const id   = parseInt(document.getElementById('edit-id').value);
+    const name = document.getElementById('edit-name').value.trim();
+    const qty  = parseInt(document.getElementById('edit-qty').value);
+    const min  = parseInt(document.getElementById('edit-min').value);
+    if (!name)               { showToast('請輸入商品名稱', '#b91c1c'); return; }
+    if (isNaN(qty) || qty < 0) { showToast('請輸入正確的目前數量', '#b91c1c'); return; }
+    if (isNaN(min) || min < 0) { showToast('請輸入正確的最低庫存量', '#b91c1c'); return; }
+    save(load().map(i => i.id === id ? { ...i, name, qty, min } : i));
+    closeEdit(); showToast('✏️ 已更新商品資訊'); renderAll();
+  }
+
+  function openStock(id, direction) {
+    const item = load().find(i => i.id === id); if (!item) return;
+    document.getElementById('stock-id').value        = id;
+    document.getElementById('stock-direction').value = direction;
+    document.getElementById('stock-modal-title').textContent = direction === 'in' ? '📥 進貨' : '📤 出貨';
+    document.getElementById('stock-item-name').value = item.name;
+    document.getElementById('stock-qty').value = '';
+    document.getElementById('stock-overlay').classList.add('open');
+    document.getElementById('stock-qty').focus();
+  }
+  function closeStock() { document.getElementById('stock-overlay').classList.remove('open'); }
+  function confirmStock() {
+    const id        = parseInt(document.getElementById('stock-id').value);
+    const direction = document.getElementById('stock-direction').value;
+    const delta     = parseInt(document.getElementById('stock-qty').value);
+    if (isNaN(delta) || delta <= 0) { showToast('請輸入正確的數量', '#b91c1c'); return; }
+    try {
+      const items = load().map(i => {
+        if (i.id !== id) return i;
+        const newQty = direction === 'in' ? i.qty + delta : i.qty - delta;
+        if (newQty < 0) { showToast('出貨數量超過庫存！', '#b91c1c'); throw new Error('over'); }
+        return { ...i, qty: newQty };
+      });
+      save(items);
+      closeStock();
+      showToast(direction === 'in' ? `📥 進貨 ${delta} 件` : `📤 出貨 ${delta} 件`);
+      renderAll();
+    } catch(e) {}
+  }
+
+  function exportCSV() {
+    const items = load();
+    if (items.length === 0) { showToast('目前沒有資料可匯出', '#b91c1c'); return; }
+    const rows = items.map(i => [
+      `"${i.name.replace(/"/g,'""')}"`, i.qty, i.min,
+      i.qty === 0 ? '庫存耗盡' : i.qty <= i.min ? '庫存偏低' : '庫存充足'
+    ]);
+    const csv  = '\uFEFF' + [['商品名稱','目前數量','最低庫存量','庫存狀態'], ...rows].map(r => r.join(',')).join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url  = URL.createObjectURL(blob);
+    const a    = Object.assign(document.createElement('a'), { href: url, download: `庫存清單_${new Date().toISOString().slice(0,10)}.csv` });
+    a.click(); URL.revokeObjectURL(url);
+    showToast('📄 CSV 已下載！');
+  }
+
+  // ── 渲染 ──────────────────────────────────────
+  function statusBadge(qty, min) {
+    if (qty === 0)  return '<span class="badge badge-danger">庫存耗盡</span>';
+    if (qty <= min) return '<span class="badge badge-warning">庫存偏低</span>';
+    return '<span class="badge badge-ok">庫存充足</span>';
+  }
+
+  function renderAlert() {
+    const low  = load().filter(i => i.qty <= i.min);
+    const card = document.getElementById('alert-card');
+    if (low.length === 0) { card.style.display = 'none'; return; }
+    card.style.display = 'block';
+    document.getElementById('alert-list').innerHTML = low.map(i =>
+      `<li class="alert-tag">${escHtml(i.name)}（剩 ${i.qty} / 最低 ${i.min}）</li>`).join('');
+  }
+
+  function updateSortHeaders() {
+    document.querySelectorAll('thead th.sortable').forEach(th => {
+      const col  = th.dataset.col;
+      const icon = th.querySelector('.sort-icon');
+      th.classList.remove('sort-asc', 'sort-desc');
+      icon.textContent = '⇅';
+      if (col === _sortCol) {
+        th.classList.add(_sortDir === 1 ? 'sort-asc' : 'sort-desc');
+        icon.textContent = _sortDir === 1 ? '↑' : '↓';
+      }
+    });
+  }
+
+  function renderTable() {
+    const keyword = document.getElementById('search-input').value.trim().toLowerCase();
+    const all     = load();
+    let   items   = keyword ? all.filter(i => i.name.toLowerCase().includes(keyword)) : all;
+    items = sortedItems(items);
+
+    document.getElementById('result-count').textContent =
+      all.length > 0 ? `共 ${items.length} / ${all.length} 項` : '';
+
+    const tbody = document.getElementById('table-body');
+    if (items.length === 0) {
+      tbody.innerHTML = `<tr><td colspan="6" class="empty-msg">${all.length === 0 ? '尚無商品，請先新增！' : '找不到符合的商品'}</td></tr>`;
+      return;
+    }
+    tbody.innerHTML = items.map((item, idx) => `
+      <tr class="${item.qty <= item.min ? 'low-stock' : ''}">
+        <td>${idx + 1}</td>
+        <td>${escHtml(item.name)}</td>
+        <td>${item.qty}</td>
+        <td>${item.min}</td>
+        <td>${statusBadge(item.qty, item.min)}</td>
+        <td><div class="actions">
+          <button class="btn btn-in"     data-action="in"     data-id="${item.id}">進貨</button>
+          <button class="btn btn-out"    data-action="out"    data-id="${item.id}">出貨</button>
+          <button class="btn btn-edit"   data-action="edit"   data-id="${item.id}">編輯</button>
+          <button class="btn btn-danger" data-action="delete" data-id="${item.id}">刪除</button>
+        </div></td>
+      </tr>`).join('');
+  }
+
+  function renderSuggest() {
+    const low  = load().filter(i => i.qty <= i.min);
+    const body = document.getElementById('suggest-body');
+    if (low.length === 0) {
+      body.innerHTML = '<p class="suggest-empty">目前無需補貨的商品 ✅</p>';
+      return;
+    }
+    body.innerHTML = `
+      <table class="suggest-table">
+        <thead><tr><th>商品名稱</th><th>目前數量</th><th>最低庫存量</th><th>建議補貨數量</th></tr></thead>
+        <tbody>${low.map(i => {
+          const suggested = i.min * 2 - i.qty;
+          return `<tr>
+            <td>${escHtml(i.name)}</td>
+            <td>${i.qty}</td>
+            <td>${i.min}</td>
+            <td class="suggest-qty">${suggested}</td>
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+  }
+
+  function renderAll() { renderAlert(); updateSortHeaders(); renderTable(); renderSuggest(); }
+
+  function escHtml(s) {
+    return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+
+  // ── 事件綁定 ──────────────────────────────────
+  document.getElementById('btn-add').addEventListener('click', addItem);
+  ['inp-name','inp-qty','inp-min'].forEach(id =>
+    document.getElementById(id).addEventListener('keydown', e => { if (e.key==='Enter') addItem(); }));
+  document.getElementById('search-input').addEventListener('input', renderTable);
+  document.getElementById('btn-csv').addEventListener('click', exportCSV);
+
+  document.getElementById('btn-cancel-edit').addEventListener('click', closeEdit);
+  document.getElementById('btn-save-edit').addEventListener('click', saveEdit);
+  document.getElementById('edit-overlay').addEventListener('click', e => { if (e.target===e.currentTarget) closeEdit(); });
+
+  document.getElementById('btn-cancel-stock').addEventListener('click', closeStock);
+  document.getElementById('btn-confirm-stock').addEventListener('click', confirmStock);
+  document.getElementById('stock-overlay').addEventListener('click', e => { if (e.target===e.currentTarget) closeStock(); });
+  document.getElementById('stock-qty').addEventListener('keydown', e => { if (e.key==='Enter') confirmStock(); });
+
+  document.getElementById('table-body').addEventListener('click', e => {
+    const btn = e.target.closest('button[data-action]'); if (!btn) return;
+    const id  = parseInt(btn.dataset.id);
+    const act = btn.dataset.action;
+    if (act === 'edit')   openEdit(id);
+    if (act === 'delete') deleteItem(id);
+    if (act === 'in')     openStock(id, 'in');
+    if (act === 'out')    openStock(id, 'out');
+  });
+
+  // 欄位排序
+  document.querySelectorAll('thead th.sortable').forEach(th => {
+    th.addEventListener('click', () => {
+      const col = th.dataset.col;
+      if (_sortCol === col) { _sortDir *= -1; }
+      else { _sortCol = col; _sortDir = 1; }
+      renderAll();
+    });
+  });
+
+  renderAll();
+</script>
+</body>
+</html>
